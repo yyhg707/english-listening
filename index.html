@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>英语精听</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">英语精听</div>
+    <button id="backBtn" class="link-btn" hidden>← 文档列表</button>
+    <div id="docName" class="doc-name"></div>
+  </header>
+
+  <main>
+    <div id="speechWarning" class="warning" hidden>
+      当前浏览器不支持语音朗读，请换用 Chrome、Edge 或 Safari。
+    </div>
+
+    <section id="home">
+      <label id="dropzone" class="dropzone">
+        <input id="fileInput" type="file" accept=".txt,.md,.docx,.pdf">
+        <div class="dz-title">上传文档</div>
+        <div class="dz-sub">点击选择或把文件拖到这里 · 支持 txt / docx / pdf</div>
+      </label>
+      <div id="loadMsg" class="load-msg"></div>
+
+      <details class="paste">
+        <summary>或者直接粘贴文本</summary>
+        <textarea id="pasteText" rows="6" placeholder="把英文段落粘贴到这里"></textarea>
+        <button id="pasteBtn" class="btn primary">开始练习</button>
+      </details>
+
+      <div id="recentWrap" hidden>
+        <h2 class="section-title">最近的文档</h2>
+        <ul id="recentList" class="recent"></ul>
+      </div>
+
+      <div class="transfer">
+        <span>换电脑继续用同一份进度：</span>
+        <button id="exportBtn" class="btn">导出进度</button>
+        <label class="btn">
+          导入进度
+          <input id="importInput" type="file" accept=".json,application/json" hidden>
+        </label>
+      </div>
+    </section>
+
+    <section id="practice" hidden>
+      <div class="progress-row">
+        <div id="posText" class="pos-text"></div>
+        <div class="progress-tools">
+          <button id="bookBtn" class="chip">错题本</button>
+          <button id="exitBookBtn" class="chip active" hidden>退出错题本</button>
+          <label id="jumpWrap" class="jump">跳到第 <input id="jumpInput" type="number" min="1"> 句</label>
+        </div>
+      </div>
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+
+      <div class="card">
+        <div id="lastInfo" class="last-info"></div>
+        <div id="markTools" class="mark-tools" hidden>
+          <div class="mark-tip">点出卡住的地方：先选类型，再点句子里的词；两个词中间的 ○ 点一下就是连读</div>
+          <div class="mark-chips">
+            <button class="chip" data-tool="missed">认识但没听出</button>
+            <button class="chip" data-tool="unknown">不认识</button>
+            <button class="chip" data-tool="weak">弱读 / 吞音</button>
+          </div>
+        </div>
+        <div id="sentenceBox" class="sentence-box"></div>
+        <div id="markLegend" class="mark-legend" hidden>红色＝上次卡住的地方，‿＝连读</div>
+        <div class="reveal-row">
+          <button id="hintBtn" class="btn">看提示（首字母）</button>
+          <button id="revealBtn" class="btn">显示原文</button>
+          <button id="maskBtn" class="btn ghost">重新遮住</button>
+          <button id="markDoneBtn" class="btn primary" hidden>标好了</button>
+        </div>
+      </div>
+
+      <div class="player">
+        <button id="restartBtn" class="btn round" title="从头播放">⟲</button>
+        <button id="playBtn" class="btn play">▶ 播放</button>
+        <div class="rate">
+          <span>语速</span>
+          <input id="rateInput" type="range" min="0.5" max="2" step="0.05">
+          <span id="rateVal" class="rate-val"></span>
+        </div>
+        <div class="rate-presets">
+          <button class="chip" data-rate="0.6">0.6x</button>
+          <button class="chip" data-rate="0.8">0.8x</button>
+          <button class="chip" data-rate="1">1x</button>
+          <button class="chip" data-rate="1.25">1.25x</button>
+        </div>
+        <label class="voice">
+          <span>声音</span>
+          <select id="voiceSelect"></select>
+        </label>
+      </div>
+
+      <div class="judge">
+        <div class="play-count-wrap">
+          <span id="playCount" class="play-count"></span>
+          <span id="countTools" class="count-tools">
+            <button id="minusBtn" class="chip" title="误点了一次播放，去掉一遍">−1</button>
+            <button id="resetCountBtn" class="chip" title="这句的遍数从 0 重新计">清零</button>
+          </span>
+        </div>
+        <div id="judgeButtons" class="judge-buttons">
+          <button id="gotItBtn" class="btn judge-ok">听懂了</button>
+          <button id="missedItBtn" class="btn judge-bad">没听懂</button>
+        </div>
+        <div id="judgeResult" class="judge-result" hidden>
+          <span id="judgeBadge" class="badge"></span>
+          <button id="editMarksBtn" class="btn ghost">修改卡点</button>
+          <button id="againBtn" class="btn">再练一次</button>
+        </div>
+        <div id="historyPanel" class="history" hidden>
+          <div class="history-title">这句的练习记录</div>
+          <ul id="historyList" class="history-list"></ul>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button id="prevBtn" class="btn">← 上一句</button>
+        <label class="switch">
+          <input id="dictToggle" type="checkbox">
+          <span>听写模式</span>
+        </label>
+        <button id="nextBtn" class="btn">下一句 →</button>
+      </div>
+
+      <div id="dictPanel" class="dict" hidden>
+        <textarea id="dictInput" rows="3" placeholder="听到什么就写什么，按 Enter 核对（Shift+Enter 换行）"></textarea>
+        <div class="dict-actions">
+          <button id="checkBtn" class="btn primary">核对</button>
+          <button id="retryBtn" class="btn ghost">清空重写</button>
+        </div>
+        <div id="dictResult" class="dict-result"></div>
+      </div>
+    </section>
+
+    <section id="book" hidden>
+      <div class="book-head">
+        <h2 class="book-title">错题本</h2>
+        <button id="bookBackBtn" class="link-btn">← 返回练习</button>
+      </div>
+      <div id="bookTabs" class="book-tabs"></div>
+      <div class="book-actions">
+        <button id="bookStartBtn" class="btn primary"></button>
+        <label class="switch">
+          <input id="bookShowText" type="checkbox">
+          <span>显示句子原文</span>
+        </label>
+      </div>
+      <ul id="bookList" class="book-list"></ul>
+      <div id="bookEmpty" class="book-empty" hidden></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/text.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
