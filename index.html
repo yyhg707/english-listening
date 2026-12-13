@@ -61,7 +61,7 @@
       <div class="card">
         <div id="lastInfo" class="last-info"></div>
         <div id="markTools" class="mark-tools" hidden>
-          <div class="mark-tip">点出卡住的地方：先选类型，再点句子里的词；两个词中间的 ○ 点一下就是连读</div>
+          <div class="mark-tip">标出没听清或要注意的地方：先选类型，再点句子里的词；两个词中间的 ○ 点一下就是连读。不用标就直接点「标好了」</div>
           <div class="mark-chips">
             <button class="chip" data-tool="missed">认识但没听出</button>
             <button class="chip" data-tool="unknown">不认识</button>
@@ -69,7 +69,7 @@
           </div>
         </div>
         <div id="sentenceBox" class="sentence-box"></div>
-        <div id="markLegend" class="mark-legend" hidden>红色＝上次卡住的地方，‿＝连读</div>
+        <div id="markLegend" class="mark-legend" hidden>红色＝上次标记的地方，‿＝连读</div>
         <div class="reveal-row">
           <button id="hintBtn" class="btn">看提示（首字母）</button>
           <button id="revealBtn" class="btn">显示原文</button>
@@ -112,11 +112,11 @@
         </div>
         <div id="judgeResult" class="judge-result" hidden>
           <span id="judgeBadge" class="badge"></span>
-          <button id="editMarksBtn" class="btn ghost">修改卡点</button>
+          <button id="editMarksBtn" class="btn ghost">修改标记</button>
           <button id="againBtn" class="btn">再练一次</button>
         </div>
         <div id="historyPanel" class="history" hidden>
-          <div class="history-title">这句的练习记录</div>
+          <div id="historyTitle" class="history-title">这句的练习记录</div>
           <ul id="historyList" class="history-list"></ul>
         </div>
       </div>

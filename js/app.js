@@ -93,6 +93,12 @@
     d.records = d.records || {};
     delete d.starred;
     delete d.starOnly;
+    Object.keys(d.records).forEach(function (i) {
+      (d.records[i].attempts || []).forEach(function (a) {
+        if (!a.failed) a.color = colorFor(a.plays);
+        delete a.peek;
+      });
+    });
     if (!(d.index >= 0 && d.index < d.sentences.length)) d.index = 0;
     if (d.book) {
       d.book.queue = (d.book.queue || []).filter(function (i) { return i >= 0 && i < d.sentences.length; });
@@ -313,7 +319,7 @@
   var bookTab = 'all';
 
   function newSession() {
-    return { plays: 0, peek: false, attempt: null, marking: false, tool: 'missed' };
+    return { plays: 0, attempt: null, marking: false, tool: 'missed' };
   }
 
   function openDoc(name, sentences) {
@@ -357,24 +363,30 @@
     return a.length ? a[a.length - 1].color : null;
   }
 
-  function colorFor(plays, peek) {
-    var c = plays >= 5 ? 'red' : (plays >= 2 ? 'orange' : 'green');
-    return peek && c === 'green' ? 'orange' : c;
+  function colorFor(plays) {
+    return plays >= 5 ? 'red' : (plays >= 2 ? 'orange' : 'green');
   }
 
   function pastAttempts() {
     return attemptsOf(cur()).filter(function (a) { return a !== session.attempt; });
   }
 
-  // Marks to show: the ones being edited now, otherwise the latest attempt
-  // that had any, so the user sees where they got stuck last time.
+  // Marks always come from the most recent attempt; each new attempt starts
+  // from a copy of them, so removing a mark means it is no longer an issue.
   function shownMarks() {
-    if (session.attempt && session.attempt.failed) return session.attempt.marks;
+    if (session.attempt) return session.attempt.marks;
     var past = pastAttempts();
-    for (var k = past.length - 1; k >= 0; k--) {
-      if (past[k].marks && past[k].marks.length) return past[k].marks;
-    }
-    return [];
+    return past.length ? (past[past.length - 1].marks || []) : [];
+  }
+
+  function carriedMarks() {
+    return shownMarks().map(function (m) { return Object.assign({}, m); });
+  }
+
+  function startMarking() {
+    reveal = 2;
+    session.marking = true;
+    session.tool = 'missed';
   }
 
   function addAttempt(attempt) {
@@ -393,13 +405,12 @@
     }
     addAttempt({
       plays: session.plays,
-      peek: session.peek,
-      color: colorFor(session.plays, session.peek),
+      color: colorFor(session.plays),
       failed: false,
-      marks: [],
+      marks: carriedMarks(),
       at: Date.now()
     });
-    reveal = 2;
+    startMarking();
     renderPractice();
   }
 
@@ -422,15 +433,12 @@
     if (session.attempt) return;
     addAttempt({
       plays: session.plays,
-      peek: session.peek,
       color: 'red',
       failed: true,
-      marks: shownMarks().map(function (m) { return Object.assign({}, m); }),
+      marks: carriedMarks(),
       at: Date.now()
     });
-    reveal = 2;
-    session.marking = true;
-    session.tool = 'missed';
+    startMarking();
     renderPractice();
   }
 
@@ -572,7 +580,7 @@
     }
     var last = past[past.length - 1];
     var html = '<span class="dot ' + last.color + '"></span>上次：' +
-      (last.failed ? '没听懂（播了 ' + last.plays + ' 遍）' : COLOR_NAME[last.color] + ' · ' + last.plays + ' 遍' + (last.peek ? '，看过答案' : ''));
+      (last.failed ? '没听懂（播了 ' + last.plays + ' 遍）' : COLOR_NAME[last.color] + ' · ' + last.plays + ' 遍');
     if (past.length > 1) {
       html += ' · 练过 ' + past.length + ' 次：' + past.map(function (a) {
         return '<span class="c-' + a.color + '">' + attemptLabel(a) + '</span>';
@@ -610,7 +618,7 @@
       box.innerHTML = wordsHtml(2, marks, true);
     } else if (reveal === 0) {
       var sub = marks.length
-        ? '上次有 ' + marks.length + ' 处卡点，揭开后会标红'
+        ? '上次标记了 ' + marks.length + ' 处，揭开后会标红'
         : '听不出来再看提示';
       box.innerHTML = '<div class="mask">已遮住，先听<small>' + sub + '</small></div>';
     } else {
@@ -630,7 +638,6 @@
 
   function renderJudge() {
     var text = '本次已播 <b>' + session.plays + '</b> 遍';
-    if (session.peek && !session.attempt) text += ' · 看过答案，最多算橙色';
     $('playCount').innerHTML = text;
     $('countTools').hidden = !!session.attempt;
     $('minusBtn').disabled = session.plays === 0;
@@ -646,24 +653,29 @@
     var badge = $('judgeBadge');
     badge.className = 'badge ' + a.color;
     if (a.failed) {
-      badge.textContent = '没听懂 · 记为红色' + (a.marks.length ? ' · 卡点 ' + a.marks.length + ' 处' : '');
+      badge.textContent = '没听懂 · 记为红色' + marksText(a);
     } else {
-      badge.textContent = '听懂了 · ' + COLOR_NAME[a.color] + '（' + a.plays + ' 遍' + (a.peek ? '，看过答案' : '') + '）';
+      badge.textContent = '听懂了 · ' + COLOR_NAME[a.color] + '（' + a.plays + ' 遍）' + marksText(a);
     }
-    $('editMarksBtn').hidden = !a.failed || session.marking;
+    $('editMarksBtn').hidden = session.marking;
+  }
+
+  function marksText(a) {
+    return a.marks && a.marks.length ? ' · 标记 ' + a.marks.length + ' 处' : '';
   }
 
   function attemptText(a) {
     if (a.failed) {
-      return '没听懂 · 播了 ' + a.plays + ' 遍' + (a.marks.length ? ' · 卡点 ' + a.marks.length + ' 处' : '');
+      return '没听懂 · 播了 ' + a.plays + ' 遍' + marksText(a);
     }
-    return '听懂了 · ' + COLOR_NAME[a.color] + ' · ' + a.plays + ' 遍' + (a.peek ? ' · 看过答案' : '');
+    return '听懂了 · ' + COLOR_NAME[a.color] + ' · ' + a.plays + ' 遍' + marksText(a);
   }
 
   function renderHistory() {
     var attempts = attemptsOf(cur());
-    $('historyPanel').hidden = !session.attempt;
-    if (!session.attempt) return;
+    $('historyPanel').hidden = !attempts.length;
+    if (!attempts.length) return;
+    $('historyTitle').textContent = '这句的练习记录（共 ' + attempts.length + ' 次）';
     var html = '';
     for (var k = attempts.length - 1; k >= 0; k--) {
       var a = attempts[k];
@@ -677,9 +689,8 @@
     $('historyList').innerHTML = html;
   }
 
-  function setReveal(level, countsAsPeek) {
+  function setReveal(level) {
     reveal = level;
-    if (level > 0 && countsAsPeek !== false && !session.attempt) session.peek = true;
     renderSentence();
     renderJudge();
   }
@@ -730,12 +741,7 @@
     $('bookList').innerHTML = items.map(function (i, pos) {
       var a = attemptsOf(i);
       var last = a[a.length - 1];
-      var marks = 0;
-      for (var k = a.length - 1; k >= 0; k--) {
-        if (a[k].marks && a[k].marks.length) { marks = a[k].marks.length; break; }
-      }
-      var meta = '最近：' + (last.failed ? '没听懂' : COLOR_NAME[last.color]) + ' · ' + last.plays + ' 遍';
-      if (marks) meta += ' · 卡点 ' + marks + ' 处';
+      var meta = '最近：' + (last.failed ? '没听懂' : COLOR_NAME[last.color]) + ' · ' + last.plays + ' 遍' + marksText(last);
       if (a.length > 1) meta += ' · 练过 ' + a.length + ' 次：' + a.map(attemptLabel).join(' → ');
       return '<li data-pos="' + pos + '"><span class="dot ' + last.color + '"></span>' +
         '<span class="b-no">第 ' + (i + 1) + ' 句</span><div class="b-main">' +
@@ -780,8 +786,7 @@
     r.trailing.forEach(function (x) { html += '<del>' + escapeHtml(x) + '</del>'; });
     html += '</div><div class="legend">绿色＝听对了，红色＝没写出来，灰色划线＝多写或写错的词</div>';
     $('dictResult').innerHTML = html;
-    // A fully correct dictation proves the sentence was understood by ear.
-    setReveal(2, r.accuracy < 100);
+    setReveal(2);
   }
 
   // ---------- speech ----------
